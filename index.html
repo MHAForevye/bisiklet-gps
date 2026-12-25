@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121319">
+<title>Bisiklet</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map" aria-label="Harita"></div>
+
+<!-- Harita -->
+<div id="ui-harita" class="overlay">
+  <div class="top">
+    <form id="search" role="search">
+      <input id="q" type="search" placeholder="Nereye?" autocomplete="off" enterkeyhint="search" aria-label="Nereye?">
+      <button type="submit" aria-label="Ara">🔍</button>
+    </form>
+    <div id="results" class="card hidden"></div>
+    <div class="chips">
+      <button class="chip" data-poi="su" aria-pressed="false">💧 Su</button>
+      <button class="chip" data-poi="tamir" aria-pressed="false">🔧 Tamir</button>
+      <button class="chip" data-poi="gecit" aria-pressed="false">🚶 Geçit</button>
+    </div>
+  </div>
+  <div class="bottom">
+    <button id="locate" class="fab" aria-label="Konumuma git">◎</button>
+    <div id="panel" class="card panel"></div>
+  </div>
+</div>
+
+<!-- Sürüş -->
+<div id="ui-sur" class="overlay hidden">
+  <div id="banner">
+    <div id="b-icon">↑</div>
+    <div><div id="b-main" aria-live="polite">Hazır</div><div id="b-next"></div></div>
+  </div>
+  <div class="bottom">
+    <button id="follow" class="fab hidden" aria-label="Beni takip et">◎</button>
+    <div id="ride-bar">
+      <div id="ride-info"></div>
+      <div id="sim-tools" class="hidden"><button id="sim-off" class="btn small">Sapmayı dene</button><span class="muted">Deneme sürüşü — GPS kullanılmıyor</span></div>
+      <div class="ride-buttons">
+        <button id="mute" aria-label="Sesi aç veya kapat">🔊<small>Ses</small></button>
+        <button id="lost">KAYBOLDUM</button>
+        <button id="stop" aria-label="Sürüşü bitir">■<small>Bitir</small></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section id="page-akis" class="page hidden"></section>
+<section id="page-album" class="page hidden"></section>
+<section id="page-profil" class="page hidden"></section>
+
+<nav id="nav">
+  <button data-tab="harita" class="on"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Harita</button>
+  <button data-tab="akis"><svg viewBox="0 0 24 24"><path d="M4 5h16v6H4zM4 15h16M4 19h10"/></svg>Akış</button>
+  <button data-tab="sur" class="main"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9h7l2.500 7.5M9 9l3.500 7.5L16 9M8 7h3M15 6h2.500"/></svg>SÜR</button>
+  <button data-tab="album"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M15.500 8.500h.01"/></svg>Albüm</button>
+  <button data-tab="profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>Profil</button>
+</nav>
+
+<div id="sheet" class="hidden" role="dialog" aria-modal="true"><div id="sheet-body" class="card"></div></div>
+<div id="onboard" class="hidden"></div>
+<div id="toast" class="hidden" role="status"></div>
+
+<script src="maplibre-gl-csp.js"></script>
+<script src="geo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
