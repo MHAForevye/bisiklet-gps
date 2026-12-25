@@ -3,6 +3,7 @@
   'use strict';
   const G = window.Geo, esc = G.esc;
   const $ = s => document.querySelector(s);
+  const icon = (name, extra) => '<svg class="ui-icon ' + (extra || '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-' + name + '"></use></svg>'; 
   const TILE = 'https://tiles.openfreemap.org';
   const BR = 'https://brouter.de/brouter';
   const OVERPASS = 'https://overpass-api.de/api/interpreter';
@@ -128,7 +129,7 @@
   }
   function marker(ll, cls, text, label, onClick) {
     const el = document.createElement('button');
-    el.type = 'button'; el.className = 'mk ' + cls; el.textContent = text; el.setAttribute('aria-label', label);
+    el.type = 'button'; el.className = 'mk ' + cls; el.innerHTML = text; el.setAttribute('aria-label', label);
     el.addEventListener('click', e => { e.stopPropagation(); if (onClick) onClick(); });
     return new maplibregl.Marker({ element: el }).setLngLat(ll).addTo(map);
   }
@@ -137,8 +138,8 @@
     if (!map) return;
     pointMarkers.forEach(m => m.remove()); mineMarkers.forEach(m => m.remove());
     const list = S.ride ? S.ride.stops.filter(s => !s.done).concat(S.ride.dest ? [S.ride.dest] : []) : S.points;
-    pointMarkers = list.map((p, i) => marker(p.ll, 'stop', p.kind === 'gecit' ? '🚶' : i === list.length - 1 ? '🏁' : String(i + 1), p.name));
-    mineMarkers = S.crossings.map(c => marker(c.ll, 'mine', '🚶', 'Senin işaretlediğin geçit',
+    pointMarkers = list.map((p, i) => marker(p.ll, 'stop', p.kind === 'gecit' ? icon('crossing') : i === list.length - 1 ? icon('finish') : '<span class="mk-number">' + (i + 1) + '</span>', p.name));
+    mineMarkers = S.crossings.map(c => marker(c.ll, 'mine', icon('crossing'), 'Senin işaretlediğin geçit',
       () => pointSheet(c.ll, 'Senin işaretlediğin geçit', 'gecit', c.id)));
   }
   function updateMe() {
@@ -292,14 +293,14 @@
         (S.start ? ' Başlangıç seçildi: ' + esc(S.start.name) + '.' : '') + '</div>';
       return;
     }
-    let h = '<div class="item"><span>🟢 ' + esc(S.start ? S.start.name : 'Konumum') + '</span>' + (S.start ? '<button data-a="clearstart" aria-label="Başlangıcı kaldır">✕</button>' : '') + '</div>';
-    h += S.points.map((p, i) => '<div class="item"><span>' + (i === S.points.length - 1 ? '🏁' : '🟠') + ' ' + esc(p.name) + '</span><button data-a="del" data-i="' + i + '" aria-label="Kaldır">✕</button></div>').join('');
+    let h = '<div class="item"><span>' + icon('start') + ' ' + esc(S.start ? S.start.name : 'Konumum') + '</span>' + (S.start ? '<button data-a="clearstart" aria-label="Başlangıcı kaldır">' + icon('close') + '</button>' : '') + '</div>';
+    h += S.points.map((p, i) => '<div class="item"><span>' + (i === S.points.length - 1 ? icon('finish') : icon('waypoint')) + ' ' + esc(p.name) + '</span><button data-a="del" data-i="' + i + '" aria-label="Kaldır">' + icon('close') + '</button></div>').join('');
     if (S.routes.length) {
-      h += '<div class="alts">' + S.routes.map((r, i) => '<button class="alt' + (i === S.sel ? ' on' : '') + '" data-a="sel" data-i="' + i + '" aria-pressed="' + (i === S.sel) + '"><b>' + G.fmtDist(r.dist) + '</b><br><span class="muted">' + (r.time ? G.fmtDur(r.time) + ' · ' : '') + '↑' + Math.round(r.ascend) + ' m</span></button>').join('') + '</div>';
+      h += '<div class="alts">' + S.routes.map((r, i) => '<button class="alt' + (i === S.sel ? ' on' : '') + '" data-a="sel" data-i="' + i + '" aria-pressed="' + (i === S.sel) + '"><b>' + G.fmtDist(r.dist) + '</b><br><span class="muted">' + (r.time ? G.fmtDur(r.time) + ' · ' : '') + icon('elevation') + ' ' + Math.round(r.ascend) + ' m</span></button>').join('') + '</div>';
       const r = S.routes[S.sel];
-      if (r.homeStart || r.homeEnd) h += '<div class="note">🔒 Ev bölgesi: rota bölgenin ' + (r.homeStart ? 'kenarından başlıyor' : 'kenarında bitiyor') + '.</div>';
-      h += '<div class="row"><button class="btn primary grow" data-a="ride">▶ Sür</button><button class="btn" data-a="sim">Evde dene</button></div>' +
-        '<div class="row"><button class="btn small" data-a="save">Kaydet</button><button class="btn small" data-a="share">Paylaş</button><button class="btn small" data-a="gpx">GPX</button><button class="btn small" data-a="offline">İndir</button><button class="btn small" data-a="clear">Temizle</button></div>';
+      if (r.homeStart || r.homeEnd) h += '<div class="note">' + icon('lock') + ' Ev bölgesi: rota bölgenin ' + (r.homeStart ? 'kenarından başlıyor' : 'kenarında bitiyor') + '.</div>';
+      h += '<div class="row"><button class="btn primary grow" data-a="ride">' + icon('play') + ' Sür</button><button class="btn" data-a="sim">Evde dene</button></div>' +
+        '<div class="row"><button class="btn small" data-a="save">' + icon('save') + ' Kaydet</button><button class="btn small" data-a="share">' + icon('share') + ' Paylaş</button><button class="btn small" data-a="gpx">' + icon('route') + ' GPX</button><button class="btn small" data-a="offline">' + icon('download') + ' İndir</button><button class="btn small" data-a="clear">' + icon('trash') + ' Temizle</button></div>';
       if (S.busy) h += '<div class="muted">Başka yollar aranıyor…</div>';
     } else if (S.busy) h += '<div class="note">Rota hesaplanıyor…</div><div class="row"><button class="btn" data-a="clear">Vazgeç</button></div>';
     else h += '<div class="row"><button class="btn primary grow" data-a="plan">Rota oluştur</button><button class="btn" data-a="clear">Temizle</button></div>';
@@ -408,9 +409,9 @@
 
   /* ---------- noktalar (OpenStreetMap) ---------- */
   const POI = {
-    su: { q: 'node["amenity"="drinking_water"]', icon: '💧', name: 'Su noktası' },
-    tamir: { q: 'node["amenity"="bicycle_repair_station"]', icon: '🔧', name: 'Tamir noktası' },
-    gecit: { q: 'node["highway"="crossing"]', icon: '🚶', name: 'Yaya geçidi' }
+    su: { q: 'node["amenity"="drinking_water"]', icon: 'water', name: 'Su noktası' },
+    tamir: { q: 'node["amenity"="bicycle_repair_station"]', icon: 'repair', name: 'Tamir noktası' },
+    gecit: { q: 'node["highway"="crossing"]', icon: 'crossing', name: 'Yaya geçidi' }
   };
   async function overpass(query, ms) {
     const r = await fetch(OVERPASS, { method: 'POST', body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(ms || 15000) });
@@ -436,7 +437,7 @@
         clear();
         poiMarkers = els.map(el => {
           const k = kindOf(el.tags || {}), ll = [el.lon, el.lat], name = (el.tags && el.tags.name) || POI[k].name;
-          return marker(ll, '', POI[k].icon, name, () => pointSheet(ll, name, k));
+          return marker(ll, 'poi-' + k, icon(POI[k].icon), name, () => pointSheet(ll, name, k));
         });
         if (!els.length) toast('Bu alanda kayıtlı nokta yok.');
       } catch (e) { poiKey = ''; toast('Noktalar şu an yüklenemedi.'); }
@@ -463,8 +464,8 @@
     const go = () => { S.viewTrack = null; S.routes = []; closeSheet(); drawMarkers(); setLines(); renderPanel(); plan(); };
     sheet('<h2>' + esc(name) + '</h2><div class="stack">' +
       (has ? b('via', 'Durak olarak ekle', 'primary') + b('end', 'Yeni varış yap') : b('end', 'Buraya git', 'primary')) +
-      b('start', 'Buradan başla') + b('album', '📷 Buraya foto / not ekle') +
-      (crossingId ? b('uncross', 'Bu geçidi kaldır', 'danger') : near && kind !== 'gecit' ? b('cross', '🚶 Burada yaya geçidi var') : '') +
+      b('start', 'Buradan başla') + b('album', icon('camera') + ' Buraya foto / not ekle') +
+      (crossingId ? b('uncross', 'Bu geçidi kaldır', 'danger') : near && kind !== 'gecit' ? b('cross', icon('crossing') + ' Burada yaya geçidi var') : '') +
       '</div>', {
       via: () => { S.points.splice(Math.max(0, S.points.length - 1), 0, p); go(); },
       end: () => { S.points.push(p); go(); },
@@ -556,8 +557,9 @@
     if (r.simOff > 0) { ll = G.destPoint(ll, 70, head + 90); r.simOff--; }
     onPosition({ ll, acc: 5, speed: 5, heading: head, t: Date.now() });
   }
-  function banner(icon, main, next, warn) {
-    $('#b-icon').textContent = icon; $('#b-main').textContent = main; $('#b-next').textContent = next || '';
+  function banner(iconName, main, next, warn) {
+    const allowed = /^(bike|lock|straight|alert|turn-left|slight-left|sharp-left|turn-right|slight-right|sharp-right|keep-left|keep-right|u-turn-left|u-turn-right|roundabout-left|roundabout-right)$/.test(iconName) ? iconName : 'straight';
+    $('#b-icon').innerHTML = icon(allowed); $('#b-main').textContent = main; $('#b-next').textContent = next || '';
     $('#banner').classList.toggle('warn', !!warn);
   }
   const cap = s => s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
@@ -566,12 +568,12 @@
     $('.ride-buttons').classList.toggle('hidden', !r);
     $('#sim-tools').classList.toggle('hidden', !(r && r.sim));
     $('#follow').classList.toggle('hidden', !r || S.follow);
-    $('#mute').innerHTML = (S.set.ses ? '🔊' : '🔇') + '<small>' + (S.set.ses ? 'Ses açık' : 'Sessiz') + '</small>';
+    $('#mute').innerHTML = icon(S.set.ses ? 'speaker' : 'speaker-off') + '<small>' + (S.set.ses ? 'Ses açık' : 'Sessiz') + '</small>';
     if (r) return;
     const route = S.routes[S.sel];
-    banner('🚲', 'Sürüşe hazır', route ? routeName() + ' · ' + G.fmtDist(route.dist) : 'Rota seçmeden de sürebilirsin.');
+    banner('bike', 'Sürüşe hazır', route ? routeName() + ' · ' + G.fmtDist(route.dist) : 'Rota seçmeden de sürebilirsin.');
     $('#ride-info').innerHTML = '<div class="stack">' +
-      (route ? '<button class="btn primary big" data-a="go">▶ Başla</button><button class="btn" data-a="sim">Evde dene (simülasyon)</button>' : '<button class="btn primary big" data-a="plan">Rota oluştur</button>') +
+      (route ? '<button class="btn primary big" data-a="go">' + icon('play') + ' Başla</button><button class="btn" data-a="sim">Evde dene (simülasyon)</button>' : '<button class="btn primary big" data-a="plan">Rota oluştur</button>') +
       '<button class="btn" data-a="free">Rotasız sür</button></div>';
   }
   $('#ride-info').addEventListener('click', e => {
@@ -595,7 +597,7 @@
     }
     if (!r.route) {
       setLines();
-      banner('🚲', Math.round((p.speed || 0) * 3.6) + ' km/sa', 'Rotasız sürüş');
+      banner('bike', Math.round((p.speed || 0) * 3.6) + ' km/sa', 'Rotasız sürüş');
       $('#ride-info').textContent = G.fmtDist(r.dist) + ' · ' + G.fmtDur((Date.now() - r.t0) / 1000);
       return;
     }
@@ -615,7 +617,7 @@
         s.done = true; drawMarkers();
         say(s.kind === 'gecit' ? 'Dur, bisikletten in ve yaya geçidinden yürüyerek geç. Geçmeden önce kendin de kontrol et.' :
           s.kind === 'su' ? 'Su noktasına geldin.' : s.kind === 'tamir' ? 'Tamir noktasına geldin.' : 'Durağa geldin.', true);
-        if (s.kind === 'gecit') toast('🚶 Bisikletten in, yaya geçidinden yürü. Kendin de kontrol et.');
+        if (s.kind === 'gecit') toast('Yaya geçidinde bisikletten inip yürü. Geçmeden önce yolu kendin de kontrol et.');
       }
     }
     const left = Math.max(0, rt.dist - r.along);
@@ -624,12 +626,12 @@
     if (r.off >= 3 || (r.offState && !on)) { handleOff(p, n); return; }
     if (on && left < 30) { say(rt.homeEnd ? 'Ev bölgesine geldin.' : 'Hedefe vardın.', true); finishRide(true); return; }
     if (!on) {
-      if (home) banner('🔒', 'Ev bölgesindesin', 'Yönlendirme rotaya çıkınca sürer.');
-      else if (!r.along) banner('↑', 'Rotaya ilerle', 'Rota ' + G.fmtDist(n.d) + ' uzakta.');
+      if (home) banner('lock', 'Ev bölgesindesin', 'Yönlendirme rotaya çıkınca sürer.');
+      else if (!r.along) banner('straight', 'Rotaya ilerle', 'Rota ' + G.fmtDist(n.d) + ' uzakta.');
       return;
     }
     const i = rt.hints.findIndex(h => h.at > r.along + 3), h = rt.hints[i];
-    if (!h) { banner('↑', 'Düz devam et', G.fmtDist(left) + ' sonra varış'); return; }
+    if (!h) { banner('straight', 'Düz devam et', G.fmtDist(left) + ' sonra varış'); return; }
     const d = h.at - r.along, v = Math.max(0, p.speed || 0), far = Math.max(150, v * 20), near = Math.max(30, v * 6);
     if (d <= near && !r.spoken['n' + i]) { r.spoken['n' + i] = r.spoken['f' + i] = true; say('Şimdi ' + h.text + '.', true); }
     else if (d <= far && d > near + 25 && !r.spoken['f' + i]) { r.spoken['f' + i] = true; say(spokenDist(d) + ' sonra ' + h.text + '.'); }
@@ -639,7 +641,7 @@
   const COMPASS = ['kuzey', 'kuzeydoğu', 'doğu', 'güneydoğu', 'güney', 'güneybatı', 'batı', 'kuzeybatı'];
   async function handleOff(p, n) {
     const r = S.ride, where = COMPASS[Math.round(G.bearing(p.ll, n.point) / 45) % 8];
-    banner('!', 'Rotadan çıktın', 'Rota ' + G.fmtDist(n.d) + ' ' + where + ' yönünde', true);
+    banner('alert', 'Rotadan çıktın', 'Rota ' + G.fmtDist(n.d) + ' ' + where + ' yönünde', true);
     if (r.busy || Date.now() - r.lastReroute < 10000) return;
     r.lastReroute = Date.now();
     try { await reroute(p); }
@@ -677,7 +679,7 @@
       Object.assign(r, { seg: 0, along: 0, off: 0, offState: false, spoken: {}, simAlong: 0, simOff: 0 });
       setLines(); drawMarkers();
       const h = route.hints[0];
-      banner(h ? h.icon : '↑', 'Rota yenilendi', h ? G.fmtDist(h.at) + ' sonra ' + h.text : '');
+      banner(h ? h.icon : 'straight', 'Rota yenilendi', h ? G.fmtDist(h.at) + ' sonra ' + h.text : '');
       say(extra ? 'U dönüşü yerine yaya geçidini kullan. ' + spokenDist(G.dist(p.ll, extra.ll)) + ' ileride.' :
         'Rota yenilendi.' + (h ? ' ' + spokenDist(h.at) + ' sonra ' + h.text + '.' : ''), true);
     } finally { r.busy = false; }
@@ -706,9 +708,9 @@
     showTab('harita');
     if (map) map.easeTo({ pitch: 0, bearing: 0 });
     setLines(); drawMarkers(); renderPanel();
-    sheet('<h2>' + (arrived ? '🏁 Hedefe vardın' : 'Sürüş bitti') + '</h2><p>' +
+    sheet('<h2>' + (arrived ? icon('finish') + ' Hedefe vardın' : 'Sürüş bitti') + '</h2><p>'
       (r.sim ? 'Bu bir denemeydi; geçmişe kaydedilmedi.' : G.fmtDist(r.dist) + ' · ' + G.fmtDur(dur) + ' · ortalama ' + (dur ? (r.dist / dur * 3.6).toFixed(1).replace('.', ',') : '0') + ' km/sa') +
-      '</p>' + (keep ? '<div class="note">🔒 Görünürlük: sadece ben. Bu kayıt telefonunda duruyor.</div>' : '') +
+      '</p>' + (keep ? '<div class="note">' + icon('lock') + ' Görünürlük: sadece ben. Bu kayıt telefonunda duruyor.</div>' : '') +
       '<div class="stack"><button class="btn big primary" data-a="ok">Tamam</button>' + (keep ? '<button class="btn" data-a="del">Kaydı sil</button>' : '') + '</div>', {
       ok: closeSheet,
       del: () => { S.rides = S.rides.filter(x => x.id !== rec.id); store.set('rides', S.rides); closeSheet(); }
@@ -759,10 +761,10 @@
     const confirmHome = async () => !home || await ask('Ev bölgesindesin', 'Konumun evini ele verebilir. Yine de gönderilsin mi?', [{ id: 'y', label: 'Gönder', cls: 'danger' }, { id: 'n', label: 'Vazgeç' }]) === 'y';
     const b = (a, label) => '<button class="btn big" data-a="' + a + '">' + label + '</button>';
     sheet('<h2>Kayboldun mu? Sorun değil.</h2><div class="stack">' +
-      (r.dest ? b('back', '↩ Rotaya dön') : '') + (r.origin || r.track[0] ? b('home', '🏠 Başlangıca dön') : '') + b('near', '💧 En yakın su / tamir noktası') +
+      (r.dest ? b('back', icon('turn-left') + ' Rotaya dön') : '') + (r.origin || r.track[0] ? b('home', icon('home') + ' Başlangıca dön') : '') + b('near', icon('water') + ' En yakın su / tamir noktası') +
       '</div><h2 style="margin-top:14px">Konumumu gönder</h2>' +
       (ll ? '<div class="row"><button class="btn grow" data-a="share">Paylaş</button><button class="btn grow" data-a="sms">SMS hazırla</button></div>' : '<p class="muted">Konum henüz alınamadı.</p>') +
-      '<div class="stack"><a class="btn big danger" href="tel:112">📞 112\'yi ara</a><button class="btn" data-a="close">Kapat</button></div>', {
+      '<div class="stack"><a class="btn big danger" href="tel:112">' + icon('phone') + ' 112\'yi ara</a><button class="btn" data-a="close">Kapat</button></div>', {
       back: () => guideTo(null),
       home: () => { const o = r.origin || r.track[0]; guideTo({ ll: o, name: 'Başlangıç', kind: 'nokta' }); },
       near: guideNearest,
@@ -827,7 +829,7 @@
     sheet('<h2>Foto / not ekle</h2><div class="stack"><label>Yer adı<input type="text" id="f-place" maxlength="60" value="' + esc(place || '') + '"></label>' +
       '<label>Fotoğraf<br><input type="file" id="f-file" accept="image/*"></label>' +
       '<label>Not (en çok 280 harf)<textarea id="f-note" rows="3" maxlength="280"></textarea></label>' +
-      (home ? '<div class="note">🔒 Ev bölgesindesin: paylaşmadan önce karede evini belli eden bir şey olmadığına bak.</div>' : '') +
+      (home ? '<div class="note">' + icon('lock') + ' Ev bölgesindesin: paylaşmadan önce karede evini belli eden bir şey olmadığına bak.</div>' : '') +
       '<button class="btn big primary" data-a="ok">Kaydet</button><button class="btn" data-a="no">Vazgeç</button></div>', {
       no: closeSheet,
       ok: async btn => {
@@ -850,9 +852,9 @@
     urls.forEach(URL.revokeObjectURL); urls = [];
     const groups = {};
     all.sort((a, b) => b.t - a.t).forEach(x => { (groups[x.place] = groups[x.place] || []).push(x); });
-    el.innerHTML = '<h1>Albüm</h1><button class="btn primary big" data-a="add">📷 Foto / not ekle</button>' +
+    el.innerHTML = '<h1>Albüm</h1><button class="btn primary big" data-a="add">' + icon('camera') + ' Foto / not ekle</button>' +
       (all.length ? Object.entries(groups).map(([name, items]) => '<h2>' + esc(name) + '</h2><div class="photos">' + items.map(x => {
-        if (!x.blob) return '<button data-id="' + x.id + '">📝 ' + esc(x.note.slice(0, 40)) + '</button>';
+        if (!x.blob) return '<button data-id="' + x.id + '">' + icon('note') + ' ' + esc(x.note.slice(0, 40)) + '</button>';
         const u = URL.createObjectURL(x.blob); urls.push(u);
         return '<button data-id="' + x.id + '"><img src="' + u + '" alt="' + esc(x.note || name) + '"></button>';
       }).join('') + '</div>').join('') : '<p class="muted">Albümün boş. Fotoğraflar yalnız bu telefonda durur; konum bilgisi (EXIF) silinir.</p>');
@@ -905,22 +907,22 @@
   function cloudPanelHtml() {
     const setup = window.BisikletCloud;
     if (!setup || !setup.client) {
-      return '<h2>☁️ Bulut hesabı</h2><div class="card"><p class="muted">' + esc(setup && setup.error || 'Supabase bağlantısı yüklenemedi.') + '</p><p class="muted">İnternet bağlantını kontrol et. Uygulama yerel çalışmaya devam eder.</p></div>';
+      return '<h2>' + icon('cloud') + ' Bulut hesabı</h2><div class="card"><p class="muted">' + esc(setup && setup.error || 'Supabase bağlantısı yüklenemedi.') + '</p><p class="muted">İnternet bağlantını kontrol et. Uygulama yerel çalışmaya devam eder.</p></div>';
     }
     if (!cloudUser) {
-      return '<h2>☁️ Bulut hesabı</h2><div class="card">' +
+      return '<h2>' + icon('cloud') + ' Bulut hesabı</h2><div class="card">' +
         '<p class="muted">Rotalarını, sürüş geçmişini ve fotoğraflarını kendi hesabında yedekle. Veriler yalnızca hesabınla erişilebilir.</p>' +
         '<label>E-posta<input id="cloud-email" type="email" autocomplete="email" maxlength="160" placeholder="ornek@posta.com"></label>' +
         '<label style="display:block;margin-top:8px">Parola<input id="cloud-password" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="En az 6 karakter"></label>' +
         '<div class="row"><button class="btn primary grow" data-a="cloud-login">Giriş yap</button><button class="btn grow" data-a="cloud-signup">Hesap oluştur</button></div>' +
         '<p class="muted">E-posta doğrulaması açıksa kayıt sonrası gelen bağlantıya tıkla. İlk girişten sonra buluta gönderme veya buluttan geri yükleme işlemini kendin başlatırsın.</p></div>';
     }
-    return '<h2>☁️ Bulut hesabı</h2><div class="card">' +
+    return '<h2>' + icon('cloud') + ' Bulut hesabı</h2><div class="card">' +
       '<b>Bağlı hesap</b><p class="muted">' + esc(cloudUser.email || 'E-posta hesabı') + '</p>' +
       '<div class="note">Yedekleme özel hesabına kaydedilir. Ev bölgen ve ev bölgesi içinde eklediğin fotoğraflar yüklenmez.</div>' +
-      '<div class="row"><button class="btn primary grow" data-a="cloud-push" ' + (cloudBusy ? 'disabled' : '') + '>☁️ Buluta gönder</button>' +
-      '<button class="btn grow" data-a="cloud-pull" ' + (cloudBusy ? 'disabled' : '') + '>↧ Buluttan geri yükle</button></div>' +
-      '<div class="row"><button class="btn" data-a="cloud-logout" ' + (cloudBusy ? 'disabled' : '') + '>Çıkış yap</button></div>' +
+      '<div class="row"><button class="btn primary grow" data-a="cloud-push" ' + (cloudBusy ? 'disabled' : '') + '>' + icon('upload') + ' Buluta gönder</button>' +
+      '<button class="btn grow" data-a="cloud-pull" ' + (cloudBusy ? 'disabled' : '') + '>' + icon('download') + ' Buluttan geri yükle</button></div>' +
+      '<div class="row"><button class="btn" data-a="cloud-logout" ' + (cloudBusy ? 'disabled' : '') + '>' + icon('logout') + ' Çıkış yap</button></div>' +
       '<p class="muted">Gönderme ve geri yükleme ayrı işlemlerdir. Geri yükleme mevcut yerel kayıtlarla birleştirir; yerel ev bölgeni değiştirmez.</p></div>';
   }
   function cloudSafeSnapshot() {
@@ -1076,11 +1078,11 @@
   }
   function renderProfile() {
     $('#page-profil').innerHTML = '<h1>Profil</h1><h2>Sürüş tercihlerim</h2>' + QUESTIONS.map(q => radios(...q)).join('') +
-      '<h2>🔒 Ev bölgesi</h2><div class="card">' + (S.zone ? 'Kurulu. Bu bölgedeki rota parçaları paylaşılmaz ve rota sunucusuna gönderilmez.' : 'Kurulu değil. Kurmazsan paylaştıkların evini gösterebilir.') +
+      '<h2>' + icon('lock') + ' Ev bölgesi</h2><div class="card">' + (S.zone ? 'Kurulu. Bu bölgedeki rota parçaları paylaşılmaz ve rota sunucusuna gönderilmez.' : 'Kurulu değil. Kurmazsan paylaştıkların evini gösterebilir.') +
       '<div class="row">' + (S.zone ? '<button class="btn" data-a="nozone">Kaldır</button>' : '<button class="btn primary" data-a="here">Şu an evdeyim</button><button class="btn" data-a="pick">Haritadan seç</button>') + '</div></div>' +
       radios('harita', 'Harita görünümü', [['oto', 'Otomatik (gece koyu)'], ['acik', 'Açık'], ['koyu', 'Koyu']]) +
       cloudPanelHtml() +
-      '<div class="row"><button class="btn" data-a="voice">🔊 Sesi dene</button><button class="btn" data-a="wipe">Tüm verilerimi sil</button></div>' +
+      '<div class="row"><button class="btn" data-a="voice">' + icon('speaker') + ' Sesi dene</button><button class="btn" data-a="wipe">' + icon('trash') + ' Tüm verilerimi sil</button></div>' +
       '<h2>Bu web sürümünde olmayanlar</h2><div class="card muted">Grup ve canlı konum, ortak albüm, geçit onayı ve mavi tik (sunucu gerekir). Bluetooth aktarımı ve ekran kapalıyken takip (tarayıcı izin vermiyor).</div>' +
       '<p class="muted">Harita: © OpenStreetMap katkıcıları, OpenMapTiles, OpenFreeMap · Rota: BRouter · Arama: Nominatim · Noktalar: Overpass · Çizim: MapLibre. Rota bir öneridir; trafik kurallarına sen uy.</p>';
   }
@@ -1129,7 +1131,7 @@
     const pages = [
       '<img src="icon-512.png" alt=""><h1>Bisiklet</h1><p>Rotanı seç, sesli yönlendirmeyle sür, kaybolursan kurtar, anını albüme koy.</p><div class="stack">' + b('next', 'Başla', 'primary') + '</div>',
       '<h1>Konum</h1><p>Seni haritada göstermek, sesli yönlendirmek ve rotadan çıkınca yeni yol bulmak için konumun gerekiyor. Rota hesaplanırken noktalar rota sunucusuna (brouter.de) gider.</p><div class="stack">' + b('gps', 'Konuma izin ver', 'primary') + b('next', 'Sonra') + '</div>',
-      '<h1>🔒 Ev bölgesi</h1><p>Evinin çevresindeki yaklaşık 300 m paylaşımlardan ve rota sunucusuna gidenlerden çıkarılır. Gerçek ev noktası saklanmaz.</p><div class="stack">' + b('here', 'Şu an evdeyim', 'primary') + b('next', 'Sonra Profil\'den kurarım') + '</div>',
+      '<h1>' + icon('lock') + ' Ev bölgesi</h1><p>Evinin çevresindeki yaklaşık 300 m paylaşımlardan ve rota sunucusuna gidenlerden çıkarılır. Gerçek ev noktası saklanmaz.</p><div class="stack">' + b('here', 'Şu an evdeyim', 'primary') + b('next', 'Sonra Profil\'den kurarım') + '</div>',
       '<h1>Nasıl sürersin?</h1>' + QUESTIONS.map(q => radios(...q)).join('') + '<div class="stack">' + b('done', 'Haritaya geç', 'primary') + '</div>'
     ];
     el.innerHTML = '<div class="inner">' + pages[step] + '</div>';

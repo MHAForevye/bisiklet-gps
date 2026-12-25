@@ -99,12 +99,12 @@
 
   /* ---- Dönüş ipuçları (BRouter timode=2) ---- */
   const CMD = {
-    2: ['↰', 'sola dön'], 3: ['↖', 'hafif sola dön'], 4: ['↙', 'keskin sola dön'],
-    5: ['↱', 'sağa dön'], 6: ['↗', 'hafif sağa dön'], 7: ['↘', 'keskin sağa dön'],
-    8: ['↖', 'soldan devam et'], 9: ['↗', 'sağdan devam et'],
-    10: ['↶', 'geri dön'], 11: ['↷', 'geri dön'], 15: ['↶', 'geri dön'],
-    13: ['⟳', 'dönel kavşaktan çık'], 14: ['⟲', 'dönel kavşaktan çık'],
-    17: ['↖', 'soldan ayrıl'], 18: ['↗', 'sağdan ayrıl']
+    2: ['turn-left', 'sola dön'], 3: ['slight-left', 'hafif sola dön'], 4: ['sharp-left', 'keskin sola dön'],
+    5: ['turn-right', 'sağa dön'], 6: ['slight-right', 'hafif sağa dön'], 7: ['sharp-right', 'keskin sağa dön'],
+    8: ['keep-left', 'soldan devam et'], 9: ['keep-right', 'sağdan devam et'],
+    10: ['u-turn-left', 'geri dön'], 11: ['u-turn-right', 'geri dön'], 15: ['u-turn-left', 'geri dön'],
+    13: ['roundabout-right', 'dönel kavşaktan çık'], 14: ['roundabout-left', 'dönel kavşaktan çık'],
+    17: ['keep-left', 'soldan ayrıl'], 18: ['keep-right', 'sağdan ayrıl']
   };
   function parseHints(voicehints, cum) {
     const out = [];

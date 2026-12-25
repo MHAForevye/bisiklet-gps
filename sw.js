@@ -1,6 +1,6 @@
 /* Uygulama dosyaları ve görülen/indirilen harita parçaları internetsiz açılsın */
 importScripts('geo.js');
-const APP = 'uygulama-2', MAP = 'harita';
+const APP = 'uygulama-3', MAP = 'harita';
 const FILES = ['./', 'index.html', 'style.css', 'geo.js', 'app.js', 'supabase-config.js', 'supabase-client.js', 'manifest.webmanifest', 'maplibre-gl.css',
   'maplibre-gl-csp.js', 'maplibre-gl-csp-worker.js', 'trekking.brf', 'shortest.brf', 'icon-192.png', 'icon-512.png'];
 const MAX_MAP = 6000;
