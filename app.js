@@ -95,13 +95,13 @@
   function addLayers() {
     if (!map.getSource('zone')) {
       map.addSource('zone', { type: 'geojson', data: fc([]) });
-      map.addLayer({ id: 'zone', type: 'fill', source: 'zone', paint: { 'fill-color': '#1F8A5F', 'fill-opacity': 0.12 } });
+      map.addLayer({ id: 'zone', type: 'fill', source: 'zone', paint: { 'fill-color': '#E8753F', 'fill-opacity': 0.12 } });
       map.addSource('routes', { type: 'geojson', data: fc([]) });
       const lay = { 'line-cap': 'round', 'line-join': 'round' };
       map.addLayer({ id: 'r-alt', type: 'line', source: 'routes', filter: ['==', ['get', 't'], 'alt'], layout: lay, paint: { 'line-color': '#8b8d99', 'line-width': 4, 'line-dasharray': [1, 2] } });
       map.addLayer({ id: 'r-case', type: 'line', source: 'routes', filter: ['==', ['get', 't'], 'sel'], layout: lay, paint: { 'line-color': '#ffffff', 'line-width': 10 } });
-      map.addLayer({ id: 'r-sel', type: 'line', source: 'routes', filter: ['==', ['get', 't'], 'sel'], layout: lay, paint: { 'line-color': '#1F8A5F', 'line-width': 6 } });
-      map.addLayer({ id: 'r-track', type: 'line', source: 'routes', filter: ['==', ['get', 't'], 'iz'], layout: lay, paint: { 'line-color': '#FFC428', 'line-width': 4 } });
+      map.addLayer({ id: 'r-sel', type: 'line', source: 'routes', filter: ['==', ['get', 't'], 'sel'], layout: lay, paint: { 'line-color': '#E8753F', 'line-width': 6 } });
+      map.addLayer({ id: 'r-track', type: 'line', source: 'routes', filter: ['==', ['get', 't'], 'iz'], layout: lay, paint: { 'line-color': '#172B40', 'line-width': 4 } });
     }
     setLines();
   }
@@ -443,9 +443,24 @@
       } catch (e) { poiKey = ''; toast('Noktalar şu an yüklenemedi.'); }
     }, 700);
   }
+  function closeMapTools() {
+    const menu = $('#map-tools-menu'), toggle = $('#map-tools-toggle');
+    if (menu) menu.classList.add('hidden');
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
+  }
+  $('#map-tools-toggle').addEventListener('click', () => {
+    const menu = $('#map-tools-menu'), toggle = $('#map-tools-toggle');
+    const open = menu.classList.toggle('hidden') === false;
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.map-tools-wrap')) closeMapTools();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMapTools(); });
   document.querySelectorAll('.chip').forEach(btn => btn.addEventListener('click', () => {
     const k = btn.dataset.poi; S.poi[k] = !S.poi[k];
-    btn.setAttribute('aria-pressed', S.poi[k]); poiKey = ''; loadPois();
+    document.querySelectorAll('.chip[data-poi="' + k + '"]').forEach(node => node.setAttribute('aria-pressed', String(S.poi[k])));
+    poiKey = ''; loadPois();
   }));
 
   /* ---------- haritaya dokunma ve arama ---------- */
@@ -899,7 +914,7 @@
     if (!cloudAuthListener) {
       const result = c.auth.onAuthStateChange((_event, session) => {
         cloudUser = session ? session.user : null;
-        if (S.tab === 'profil') renderProfile();
+        if (S.tab === 'profil') { if (!session) ownProfile = null; renderProfile(); }
       });
       cloudAuthListener = result && result.data && result.data.subscription;
     }
@@ -1051,7 +1066,7 @@
     cloudBusy = true; renderProfile();
     try {
       let result;
-      if (action === 'signup') result = await c.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+      if (action === 'signup') result = await c.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, data: { display_name: store.get('profileName', '') || '' } } });
       else result = await c.auth.signInWithPassword({ email, password });
       if (result.error) throw result.error;
       cloudUser = result.data.session ? result.data.session.user : null;
@@ -1061,12 +1076,14 @@
     finally { cloudBusy = false; renderProfile(); }
   }
 
-  /* ---------- tercihler ve profil ---------- */
-  const QUESTIONS = [
-    ['gecis', 'Karşıya nasıl geçersin?', [['gecit', 'İnip yaya geçidinden'], ['yoldan', 'Yoldan dönerim']]],
-    ['kopru', 'Köprü ve üst geçit', [['sorun', 'Sorun değil'], ['mumkunse', 'Mümkünse olmasın'], ['asla', 'Asla']]],
-    ['yol', 'Nasıl bir yol?', [['kisa', 'En kısa'], ['sakin', 'Sakin'], ['duz', 'Az yokuş']]]
-  ];
+  /* ---------- profil, arkadaşlar ve ayarlar ---------- */
+  let profileView = 'main';
+  let ownProfile = null;
+  let friendLoadId = 0;
+  const profileInitials = name => String(name || 'B').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toLocaleUpperCase('tr-TR')).join('') || 'B';
+  const safeDisplayName = () => ownProfile && ownProfile.display_name || store.get('profileName', '') || cloudUser && cloudUser.user_metadata && cloudUser.user_metadata.display_name || cloudUser && cloudUser.email && cloudUser.email.split('@')[0] || 'Misafir';
+  const safeProfileName = n => String(n || '').replace(/[<>]/g, '').trim().slice(0, 40);
+
   const radios = (key, title, opts) => '<fieldset><legend>' + title + '</legend>' + opts.map(([v, label]) =>
     '<label class="opt"><input type="radio" name="' + key + '" value="' + v + '"' + (S.set[key] === v ? ' checked' : '') + '>' + label + '</label>').join('') + '</fieldset>';
   function onPref(e) {
@@ -1076,24 +1093,155 @@
     if (S.ride && S.ride.route) { S.ride.kopru = S.set.kopru; S.ride.lastReroute = Date.now(); if (S.pos) reroute(S.pos).catch(() => toast('Yeni tercih için rota yenilenemedi.')); }
     else if (S.routes.length) { S.routes = []; renderPanel(); setLines(); plan(); }
   }
-  function renderProfile() {
-    $('#page-profil').innerHTML = '<h1>Profil</h1><h2>Sürüş tercihlerim</h2>' + QUESTIONS.map(q => radios(...q)).join('') +
-      '<h2>' + icon('lock') + ' Ev bölgesi</h2><div class="card">' + (S.zone ? 'Kurulu. Bu bölgedeki rota parçaları paylaşılmaz ve rota sunucusuna gönderilmez.' : 'Kurulu değil. Kurmazsan paylaştıkların evini gösterebilir.') +
-      '<div class="row">' + (S.zone ? '<button class="btn" data-a="nozone">Kaldır</button>' : '<button class="btn primary" data-a="here">Şu an evdeyim</button><button class="btn" data-a="pick">Haritadan seç</button>') + '</div></div>' +
-      radios('harita', 'Harita görünümü', [['oto', 'Otomatik (gece koyu)'], ['acik', 'Açık'], ['koyu', 'Koyu']]) +
-      cloudPanelHtml() +
-      '<div class="row"><button class="btn" data-a="voice">' + icon('speaker') + ' Sesi dene</button><button class="btn" data-a="wipe">' + icon('trash') + ' Tüm verilerimi sil</button></div>' +
-      '<h2>Bu web sürümünde olmayanlar</h2><div class="card muted">Grup ve canlı konum, ortak albüm, geçit onayı ve mavi tik (sunucu gerekir). Bluetooth aktarımı ve ekran kapalıyken takip (tarayıcı izin vermiyor).</div>' +
-      '<p class="muted">Harita: © OpenStreetMap katkıcıları, OpenMapTiles, OpenFreeMap · Rota: BRouter · Arama: Nominatim · Noktalar: Overpass · Çizim: MapLibre. Rota bir öneridir; trafik kurallarına sen uy.</p>';
+
+  function renderSettings() {
+    const name = safeDisplayName();
+    $('#page-profil').innerHTML =
+      '<div class="settings-head"><button class="settings-back" data-a="settings-back" aria-label="Profile dön">' + icon('back') + '</button><div><div class="eyebrow">HESAP VE TERCİHLER</div><h1>Ayarlar</h1></div></div>' +
+      '<div class="settings-group"><div class="eyebrow">KİŞİSEL BİLGİLER</div><h2>Profil bilgileri</h2></div>' +
+      '<div class="card"><label for="display-name-input">Görünen ad</label><div class="settings-name-row"><input id="display-name-input" type="text" maxlength="40" value="' + esc(name) + '" placeholder="Adın veya takma adın"><button class="btn primary" data-a="profile-save-name">Kaydet</button></div><p class="settings-note">Arkadaşların bu adı görebilir. E-posta adresin gösterilmez.</p></div>' +
+      '<div class="settings-group"><div class="eyebrow">SÜRÜŞ</div><h2>Sürüş tercihleri</h2></div>' + QUESTIONS.map(q => radios(...q)).join('') +
+      '<div class="settings-group"><div class="eyebrow">GÖRÜNÜM</div><h2>Harita görünümü</h2></div>' + radios('harita', 'Harita teması', [['oto', 'Otomatik (gece koyu)'], ['acik', 'Açık'], ['koyu', 'Koyu']]) +
+      '<div class="settings-group"><div class="eyebrow">GİZLİLİK</div><h2>Ev bölgesi</h2></div>' +
+      '<div class="card">' + (S.zone ? '<div class="settings-audio"><div><b>Ev bölgesi koruması açık</b><p>Bu alandaki rota parçaları ve konumlar paylaşılmaz.</p></div>' + icon('lock') + '</div>' : '<b>Ev bölgesi kurulmadı</b><p class="settings-note">Ev konumunun paylaşılan rotalarda görünmesini önlemek için gizli alan oluştur.</p>') +
+      '<div class="row">' + (S.zone ? '<button class="btn" data-a="nozone">Koruma alanını kaldır</button>' : '<button class="btn primary" data-a="here">Şu an evdeyim</button><button class="btn" data-a="pick">Haritadan seç</button>') + '</div></div>' +
+      '<div class="settings-group"><div class="eyebrow">SES VE ERİŞİLEBİLİRLİK</div><h2>Sesli yönlendirme</h2></div>' +
+      '<div class="card settings-audio"><div><b>Sesli talimatlar</b><p>' + (S.set.ses ? 'Sürüş sırasında ses açık.' : 'Sürüş sırasında ses kapalı.') + '</p></div><button class="btn" data-a="toggle-sound">' + icon(S.set.ses ? 'speaker' : 'speaker-off') + (S.set.ses ? 'Kapat' : 'Aç') + '</button></div>' +
+      '<div class="row"><button class="btn" data-a="voice">' + icon('speaker') + ' Sesi dene</button></div>' +
+      '<div class="settings-group"><div class="eyebrow">HESAP VE VERİLER</div><h2>Bulut ve yedekleme</h2></div>' + cloudPanelHtml() +
+      '<div class="settings-group"><div class="eyebrow">CİHAZ</div><h2>Yerel veriler</h2></div>' +
+      '<div class="card"><p class="settings-note">Bu cihazdaki kayıtlı rotalar, sürüşler, fotoğraflar ve ayarlar silinir. Bulut hesabındaki yedek ayrıca kalır.</p><button class="btn danger" data-a="wipe">' + icon('trash') + ' Bu cihazdaki verileri sil</button></div>' +
+      '<p class="muted settings-note">Harita: © OpenStreetMap katkıcıları, OpenMapTiles, OpenFreeMap · Rota: BRouter · Arama: Nominatim · Noktalar: Overpass · Çizim: MapLibre.</p>';
   }
+
+  function renderProfile() {
+    if (profileView === 'settings') { renderSettings(); return; }
+    const name = safeDisplayName();
+    const emailLabel = cloudUser ? 'Hesap bağlı' : 'Yerel profil';
+    $('#page-profil').innerHTML =
+      '<div class="profile-topline"><div><div class="eyebrow">BİSİKLET / TOPLULUK</div></div><button class="profile-settings" data-a="settings-open" aria-label="Ayarlar">' + icon('settings') + '</button></div>' +
+      '<div class="profile-hero"><div class="profile-avatar">' + esc(profileInitials(name)) + '</div><div class="profile-hero-copy"><div class="eyebrow" style="color:#F2A27E">SÜRÜCÜ PROFİLİ</div><div class="profile-name">' + esc(name) + '</div><div class="profile-subtitle">' + emailLabel + '</div></div></div>' +
+      '<div class="profile-stats"><div class="profile-stat"><strong>' + S.rides.length + '</strong><span>Sürüş</span></div><div class="profile-stat"><strong>' + S.saved.length + '</strong><span>Rota</span></div><div class="profile-stat"><strong>' + S.crossings.length + '</strong><span>İşaret</span></div></div>' +
+      '<div class="profile-section-head"><div><div class="eyebrow">BİRLİKTE SÜR</div><h2>Arkadaşlar</h2></div><span class="profile-count">BİSİKLET TOPLULUĞU</span></div>' +
+      (cloudUser ? '<div id="friends-panel"><div class="friend-empty">' + icon('users') + 'Arkadaşların yükleniyor…</div></div>' : '<div class="profile-auth-card"><div class="friend-empty">' + icon('user-plus') + '<b>Arkadaş eklemek için hesabını bağla.</b><br>Hesap açtığında sana özel bir kod oluşturulur. Kodunu paylaşabilir veya arkadaşının kodunu girebilirsin.</div>' + cloudPanelHtml() + '</div>');
+    if (cloudUser) refreshFriendPanel();
+  }
+
+  async function refreshFriendPanel() {
+    const host = $('#friends-panel');
+    if (!host || !cloudUser || !cloudClient()) return;
+    const requestId = ++friendLoadId, c = cloudClient(), userId = cloudUser.id;
+    host.innerHTML = '<div class="friend-empty">' + icon('users') + 'Arkadaşların yükleniyor…</div>';
+    try {
+      let { data: profile, error: profileError } = await c.from('user_profiles').select('id,display_name,friend_code').eq('id', userId).maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile) {
+        const inserted = await c.from('user_profiles').insert({ id: userId, display_name: safeDisplayName() }).select('id,display_name,friend_code').single();
+        if (inserted.error) throw inserted.error;
+        profile = inserted.data;
+      }
+      const reqResult = await c.from('friend_requests').select('id,from_user,to_user,status,created_at').or('from_user.eq.' + userId + ',to_user.eq.' + userId).order('created_at', { ascending: false }).limit(100);
+      if (reqResult.error) throw reqResult.error;
+      const requests = reqResult.data || [];
+      const peerIds = Array.from(new Set(requests.filter(r => r.status === 'accepted' || r.status === 'pending').map(r => r.from_user === userId ? r.to_user : r.from_user)));
+      let profiles = [];
+      if (peerIds.length) {
+        const people = await c.from('user_profiles').select('id,display_name').in('id', peerIds);
+        if (people.error) throw people.error;
+        profiles = people.data || [];
+      }
+      if (requestId !== friendLoadId || !$('#friends-panel')) return;
+      ownProfile = profile;
+      const nameNode = $('#page-profil .profile-name'), avatarNode = $('#page-profil .profile-avatar');
+      if (nameNode) nameNode.textContent = profile.display_name || 'Bisikletli';
+      if (avatarNode) avatarNode.textContent = profileInitials(profile.display_name || 'Bisikletli');
+      const names = Object.fromEntries(profiles.map(x => [x.id, x.display_name || 'Bisikletli']));
+      const initials = n => esc(profileInitials(n));
+      const row = (personName, subtitle, actions) => '<div class="friend-row"><div class="friend-mini-avatar">' + initials(personName) + '</div><div class="friend-main"><strong>' + esc(personName) + '</strong><small>' + subtitle + '</small></div><div class="friend-actions">' + actions + '</div></div>';
+      const accepted = requests.filter(r => r.status === 'accepted');
+      const incoming = requests.filter(r => r.status === 'pending' && r.to_user === userId);
+      const outgoing = requests.filter(r => r.status === 'pending' && r.from_user === userId);
+      let html = '<div class="friend-code-card"><div class="friend-code-top"><div><div class="friend-code-label">SENİN ARKADAŞ KODUN</div><div class="friend-code">' + esc(profile.friend_code || '— — — — — — — —') + '</div></div><button class="friend-copy" data-a="friend-copy-code" aria-label="Arkadaş kodunu kopyala">' + icon('copy') + '</button></div><form class="friend-add-form" id="friend-add-form"><input id="friend-code-input" type="text" maxlength="8" autocomplete="off" placeholder="ARKADAŞ KODU" aria-label="Arkadaş kodu"><button type="submit" aria-label="Arkadaş ekle">' + icon('user-plus') + '</button></form></div>';
+      if (incoming.length) {
+        html += '<div class="profile-section-head"><div><div class="eyebrow">GELEN</div><h2 style="font-size:17px">Arkadaşlık istekleri</h2></div><span class="profile-count">' + incoming.length + '</span></div><div class="friend-list">' + incoming.map(r => row(names[r.from_user] || 'Bisikletli', 'Seni arkadaş eklemek istiyor', '<button class="accept" data-a="friend-accept" data-id="' + esc(r.id) + '">Kabul</button><button data-a="friend-decline" data-id="' + esc(r.id) + '">Reddet</button>')).join('') + '</div>';
+      }
+      html += '<div class="profile-section-head"><div><div class="eyebrow">BAĞLANTILARIN</div><h2 style="font-size:17px">Arkadaş listesi</h2></div><span class="profile-count">' + accepted.length + ' KİŞİ</span></div>';
+      html += accepted.length ? '<div class="friend-list">' + accepted.map(r => { const peer = r.from_user === userId ? r.to_user : r.from_user; return row(names[peer] || 'Bisikletli', 'Arkadaşın', '<button data-a="friend-remove" data-id="' + esc(r.id) + '">Kaldır</button>'); }).join('') + '</div>' : '<div class="friend-empty">' + icon('users') + 'Henüz arkadaş eklemedin.<br>Arkadaşının kodunu yaz veya kendi kodunu paylaş.</div>';
+      if (outgoing.length) html += '<div class="profile-section-head"><div><div class="eyebrow">BEKLEYEN</div><h2 style="font-size:17px">Gönderdiğin istekler</h2></div><span class="profile-count">' + outgoing.length + '</span></div><div class="friend-list">' + outgoing.map(r => row(names[r.to_user] || 'Bisikletli', 'Yanıt bekleniyor', '<button data-a="friend-cancel" data-id="' + esc(r.id) + '">Geri al</button>')).join('') + '</div>';
+      host.innerHTML = html;
+    } catch (e) {
+      if (requestId !== friendLoadId) return;
+      host.innerHTML = '<div class="friend-empty">' + icon('users') + '<b>Arkadaş sistemi henüz kurulmamış.</b><br>Supabase SQL Editor bölümünde <code>supabase-friends-migration.sql</code> dosyasını çalıştır. Sonra burayı yenile.</div><div class="row"><button class="btn" data-a="friend-refresh">Yeniden dene</button></div>';
+    }
+  }
+
+  async function addFriendByCode() {
+    const c = cloudClient(); if (!c || !cloudUser) { toast('Önce hesabına giriş yap.'); return; }
+    const input = $('#friend-code-input');
+    const code = String(input && input.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!/^[A-Z0-9]{8}$/.test(code)) { toast('8 karakterli arkadaş kodunu yaz.'); return; }
+    try {
+      const targetResult = await c.from('user_profiles').select('id,display_name,friend_code').eq('friend_code', code).maybeSingle();
+      if (targetResult.error) throw targetResult.error;
+      const target = targetResult.data;
+      if (!target) { toast('Bu arkadaş koduyla kullanıcı bulunamadı.'); return; }
+      if (target.id === cloudUser.id) { toast('Kendi kodunu kullanamazsın.'); return; }
+      const [outgoing, incoming] = await Promise.all([
+        c.from('friend_requests').select('id,status').eq('from_user', cloudUser.id).eq('to_user', target.id).maybeSingle(),
+        c.from('friend_requests').select('id,status').eq('from_user', target.id).eq('to_user', cloudUser.id).maybeSingle()
+      ]);
+      if (outgoing.error) throw outgoing.error; if (incoming.error) throw incoming.error;
+      if (outgoing.data && outgoing.data.status === 'accepted' || incoming.data && incoming.data.status === 'accepted') { toast('Bu kişi zaten arkadaş listende.'); return; }
+      if (incoming.data && incoming.data.status === 'pending') { toast('Bu kişinin sana gönderdiği bir istek var. Gelen isteklerden kabul edebilirsin.'); return; }
+      if (outgoing.data && outgoing.data.status === 'pending') { toast('Bu kişiye zaten istek göndermişsin.'); return; }
+      if (outgoing.data) { const del = await c.from('friend_requests').delete().eq('id', outgoing.data.id); if (del.error) throw del.error; }
+      if (incoming.data) { const del = await c.from('friend_requests').delete().eq('id', incoming.data.id); if (del.error) throw del.error; }
+      const inserted = await c.from('friend_requests').insert({ from_user: cloudUser.id, to_user: target.id, status: 'pending' });
+      if (inserted.error) throw inserted.error;
+      toast(target.display_name + ' kişisine arkadaşlık isteği gönderildi.'); refreshFriendPanel();
+    } catch (e) { toast('İstek gönderilemedi: ' + cloudErrorText(e)); }
+  }
+  async function friendAction(action, id) {
+    const c = cloudClient(); if (!c || !cloudUser || !id) return;
+    let result;
+    if (action === 'friend-accept') result = await c.from('friend_requests').update({ status: 'accepted' }).eq('id', id).eq('to_user', cloudUser.id);
+    else if (action === 'friend-decline') result = await c.from('friend_requests').update({ status: 'declined' }).eq('id', id).eq('to_user', cloudUser.id);
+    else result = await c.from('friend_requests').delete().eq('id', id);
+    if (result.error) { toast('İşlem tamamlanamadı: ' + cloudErrorText(result.error)); return; }
+    toast(action === 'friend-accept' ? 'Arkadaş eklendi.' : action === 'friend-decline' ? 'İstek reddedildi.' : 'Arkadaşlık isteği veya bağlantı kaldırıldı.');
+    refreshFriendPanel();
+  }
+
   $('#page-profil').addEventListener('change', onPref);
+  $('#page-profil').addEventListener('submit', e => {
+    if (e.target.id !== 'friend-add-form') return;
+    e.preventDefault(); addFriendByCode();
+  });
   $('#page-profil').addEventListener('click', async e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a;
-    if (a === 'cloud-login') { await cloudAuth('login'); return; }
+    if (a === 'settings-open') { profileView = 'settings'; renderProfile(); $('#page-profil').scrollTop = 0; }
+    else if (a === 'settings-back') { profileView = 'main'; renderProfile(); $('#page-profil').scrollTop = 0; }
+    else if (a === 'friend-refresh') refreshFriendPanel();
+    else if (a === 'friend-copy-code') {
+      if (!ownProfile || !ownProfile.friend_code) { toast('Arkadaş kodun henüz oluşmadı.'); return; }
+      try { await navigator.clipboard.writeText(ownProfile.friend_code); toast('Arkadaş kodun kopyalandı.'); }
+      catch (err) { toast('Kopyalanamadı. Kodunu seçerek kopyalayabilirsin: ' + ownProfile.friend_code); }
+    }
+    else if (a === 'friend-accept' || a === 'friend-decline' || a === 'friend-remove' || a === 'friend-cancel') await friendAction(a === 'friend-cancel' ? 'friend-remove' : a, b.dataset.id);
+    else if (a === 'profile-save-name') {
+      const value = safeProfileName($('#display-name-input') && $('#display-name-input').value);
+      if (value.length < 2) { toast('Görünen ad en az 2 karakter olmalı.'); return; }
+      store.set('profileName', value);
+      if (!cloudUser) { toast('Ad bu cihazda kaydedildi. Arkadaşlar için hesap bağlamalısın.'); profileView = 'main'; renderProfile(); return; }
+      const c = cloudClient(); const result = await c.from('user_profiles').update({ display_name: value, updated_at: new Date().toISOString() }).eq('id', cloudUser.id).select('id,display_name,friend_code').single();
+      if (result.error) { toast('Profil cihazda kaydedildi; buluta gönderilemedi: ' + cloudErrorText(result.error)); return; }
+      ownProfile = result.data; toast('Profil adı güncellendi.'); renderProfile();
+    }
+    else if (a === 'cloud-login') { await cloudAuth('login'); return; }
     else if (a === 'cloud-signup') { await cloudAuth('signup'); return; }
     else if (a === 'cloud-logout') {
-      const c = cloudClient(); if (c) { const { error } = await c.auth.signOut(); if (error) toast('Çıkış yapılamadı: ' + cloudErrorText(error)); else { cloudUser = null; toast('Bulut hesabından çıkış yapıldı.'); renderProfile(); } } return;
+      const c = cloudClient(); if (c) { const { error } = await c.auth.signOut(); if (error) toast('Çıkış yapılamadı: ' + cloudErrorText(error)); else { cloudUser = null; ownProfile = null; profileView = 'main'; toast('Bulut hesabından çıkış yapıldı.'); renderProfile(); } } return;
     }
     else if (a === 'cloud-push') { await cloudPush(); return; }
     else if (a === 'cloud-pull') { await cloudPull(); return; }
@@ -1101,8 +1249,9 @@
     else if (a === 'pick') { clearPlan(); S.pickHome = true; showTab('harita'); renderPanel(); }
     else if (a === 'nozone') { S.zone = null; store.del('zone'); S.routes = []; setLines(); renderPanel(); renderProfile(); }
     else if (a === 'voice') { const on = S.set.ses; S.set.ses = true; say('150 metre sonra sola dön.', true); S.set.ses = on; if (!window.speechSynthesis) toast('Bu tarayıcı sesli okuyamıyor.'); }
+    else if (a === 'toggle-sound') { S.set.ses = !S.set.ses; saveSettings(); renderSettings(); }
     else if (a === 'wipe') {
-      if (await ask('Her şey silinsin mi?', 'Rotalar, sürüşler, albüm ve ayarlar bu telefondan silinir.', [{ id: 'y', label: 'Sil', cls: 'danger' }, { id: 'n', label: 'Vazgeç' }]) !== 'y') return;
+      if (await ask('Her şey silinsin mi?', 'Bu cihazdaki rotalar, sürüşler, albüm ve ayarlar silinir. Bulut yedeğin ayrıca kalır.', [{ id: 'y', label: 'Sil', cls: 'danger' }, { id: 'n', label: 'Vazgeç' }]) !== 'y') return;
       Object.keys(localStorage).filter(k => k.startsWith('bs.')).forEach(k => localStorage.removeItem(k));
       try { await idb('readwrite', s => s.clear()); if (window.caches) await caches.delete('harita'); } catch (err) { /* boş */ }
       location.reload();
@@ -1112,6 +1261,7 @@
   /* ---------- sekmeler ---------- */
   function showTab(t) {
     S.tab = t;
+    closeMapTools();
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
     $('#ui-harita').classList.toggle('hidden', t !== 'harita');
     $('#ui-sur').classList.toggle('hidden', t !== 'sur');
