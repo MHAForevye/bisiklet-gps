@@ -925,11 +925,16 @@
       return '<h2>' + icon('cloud') + ' Bulut hesabı</h2><div class="card"><p class="muted">' + esc(setup && setup.error || 'Supabase bağlantısı yüklenemedi.') + '</p><p class="muted">İnternet bağlantını kontrol et. Uygulama yerel çalışmaya devam eder.</p></div>';
     }
     if (!cloudUser) {
+      const disabled = cloudBusy ? ' disabled' : '';
       return '<h2>' + icon('cloud') + ' Bulut hesabı</h2><div class="card">' +
         '<p class="muted">Rotalarını, sürüş geçmişini ve fotoğraflarını kendi hesabında yedekle. Veriler yalnızca hesabınla erişilebilir.</p>' +
-        '<label>E-posta<input id="cloud-email" type="email" autocomplete="email" maxlength="160" placeholder="ornek@posta.com"></label>' +
-        '<label style="display:block;margin-top:8px">Parola<input id="cloud-password" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="En az 6 karakter"></label>' +
-        '<div class="row"><button class="btn primary grow" data-a="cloud-login">Giriş yap</button><button class="btn grow" data-a="cloud-signup">Hesap oluştur</button></div>' +
+        '<button class="google-signin" type="button" data-a="cloud-google"' + disabled + '>' +
+          '<svg class="google-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.64 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.9c-.58 2.96-2.25 5.48-4.73 7.18l7.24 5.62c4.22-3.9 6.57-9.64 6.57-17.27Z"/><path fill="#FBBC05" d="M10.54 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.98-6.19Z"/><path fill="#34A853" d="M24 48c6.47 0 11.91-2.13 15.88-5.8l-7.24-5.62c-2.01 1.35-4.59 2.15-8.64 2.15-6.26 0-11.57-4.14-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>' +
+          '<span>Google ile devam et</span></button>' +
+        '<div class="auth-divider"><span>VEYA E-POSTA İLE</span></div>' +
+        '<label>E-posta<input id="cloud-email" type="email" autocomplete="email" maxlength="160" placeholder="ornek@posta.com"' + disabled + '></label>' +
+        '<label style="display:block;margin-top:8px">Parola<input id="cloud-password" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="En az 6 karakter"' + disabled + '></label>' +
+        '<div class="row"><button class="btn primary grow" data-a="cloud-login"' + disabled + '>Giriş yap</button><button class="btn grow" data-a="cloud-signup"' + disabled + '>Hesap oluştur</button></div>' +
         '<p class="muted">E-posta doğrulaması açıksa kayıt sonrası gelen bağlantıya tıkla. İlk girişten sonra buluta gönderme veya buluttan geri yükleme işlemini kendin başlatırsın.</p></div>';
     }
     return '<h2>' + icon('cloud') + ' Bulut hesabı</h2><div class="card">' +
@@ -1057,6 +1062,22 @@
     } catch (e) { toast('Geri yüklenemedi: ' + cloudErrorText(e)); }
     finally { cloudBusy = false; renderProfile(); }
   }
+  async function cloudGoogleSignIn() {
+    const c = cloudClient(); if (!c || cloudBusy) return;
+    cloudBusy = true; renderProfile();
+    try {
+      const { error } = await c.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: location.origin + location.pathname }
+      });
+      if (error) throw error;
+      // Supabase JS tarayıcıyı Google'ın OAuth izin ekranına yönlendirir.
+    } catch (e) {
+      cloudBusy = false;
+      toast('Google ile giriş başlatılamadı: ' + cloudErrorText(e));
+      renderProfile();
+    }
+  }
   async function cloudAuth(action) {
     const c = cloudClient(); if (!c || cloudBusy) return;
     const email = ($('#cloud-email') && $('#cloud-email').value || '').trim();
@@ -1081,7 +1102,7 @@
   let ownProfile = null;
   let friendLoadId = 0;
   const profileInitials = name => String(name || 'B').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toLocaleUpperCase('tr-TR')).join('') || 'B';
-  const safeDisplayName = () => ownProfile && ownProfile.display_name || store.get('profileName', '') || cloudUser && cloudUser.user_metadata && cloudUser.user_metadata.display_name || cloudUser && cloudUser.email && cloudUser.email.split('@')[0] || 'Misafir';
+  const safeDisplayName = () => ownProfile && ownProfile.display_name || store.get('profileName', '') || cloudUser && cloudUser.user_metadata && (cloudUser.user_metadata.display_name || cloudUser.user_metadata.full_name || cloudUser.user_metadata.name) || cloudUser && cloudUser.email && cloudUser.email.split('@')[0] || 'Misafir';
   const safeProfileName = n => String(n || '').replace(/[<>]/g, '').trim().slice(0, 40);
 
   const radios = (key, title, opts) => '<fieldset><legend>' + title + '</legend>' + opts.map(([v, label]) =>
@@ -1238,6 +1259,7 @@
       if (result.error) { toast('Profil cihazda kaydedildi; buluta gönderilemedi: ' + cloudErrorText(result.error)); return; }
       ownProfile = result.data; toast('Profil adı güncellendi.'); renderProfile();
     }
+    else if (a === 'cloud-google') { await cloudGoogleSignIn(); return; }
     else if (a === 'cloud-login') { await cloudAuth('login'); return; }
     else if (a === 'cloud-signup') { await cloudAuth('signup'); return; }
     else if (a === 'cloud-logout') {

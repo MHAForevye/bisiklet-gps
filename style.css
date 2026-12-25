@@ -248,6 +248,12 @@ input:focus,textarea:focus{border-color:var(--turuncu)!important;box-shadow:0 0 
 .friend-empty{padding:22px 14px;text-align:center;background:var(--beyaz);border:1px dashed #CFC8BB;border-radius:15px;color:var(--gri);font-size:13px;line-height:1.5}
 .friend-empty .ui-icon{display:block;width:28px;height:28px;margin:0 auto 8px;color:var(--turuncu)}
 .profile-auth-card{margin-top:14px}
+.google-signin{width:100%;min-height:50px;margin-top:4px;padding:10px 15px;display:flex;align-items:center;justify-content:center;gap:11px;border:1px solid #D7DCE2;border-radius:12px;background:#fff;color:#202124;font-size:15px;font-weight:750;box-shadow:0 1px 2px rgba(18,25,35,.06)}
+.google-signin:active{background:#F7F8FA;transform:translateY(1px)}
+.google-signin:disabled{opacity:.5;cursor:wait}
+.google-mark{width:20px;height:20px;flex:0 0 auto}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:15px 0 12px;color:var(--gri);font-size:10px;font-weight:800;letter-spacing:.13em}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:var(--cizgi)}
 .settings-head{display:flex;align-items:center;gap:12px;margin-bottom:22px}
 .settings-back{width:42px;height:42px;border-radius:12px;background:var(--lacivert);color:#fff;display:grid;place-items:center;flex:0 0 auto}
 .settings-head h1{font-size:30px}
