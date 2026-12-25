@@ -874,6 +874,191 @@
     };
   }
 
+  /* ---------- Supabase hesap ve özel bulut yedeği ---------- */
+  let cloudUser = null, cloudBusy = false, cloudAuthListener = null;
+  const cloudClient = () => window.BisikletCloud && window.BisikletCloud.client;
+  function cloudErrorText(error) {
+    const m = String(error && (error.message || error.error_description) || error || 'Bilinmeyen hata');
+    if (/Invalid login credentials/i.test(m)) return 'E-posta veya parola yanlış.';
+    if (/Email not confirmed/i.test(m)) return 'E-posta adresini doğrulaman gerekiyor.';
+    if (/User already registered/i.test(m)) return 'Bu e-posta zaten kayıtlı. Giriş yapmayı dene.';
+    if (/row-level security|permission denied|not allowed/i.test(m)) return 'Supabase güvenlik kuralları izin vermedi. SQL kurulum dosyasını çalıştırdığını kontrol et.';
+    if (/Failed to fetch|NetworkError|fetch/i.test(m)) return 'Sunucuya ulaşılamadı. İnternet ve Supabase proje durumunu kontrol et.';
+    return m.slice(0, 220);
+  }
+  async function cloudInit() {
+    const c = cloudClient();
+    if (!c) return;
+    try {
+      const { data, error } = await c.auth.getSession();
+      if (error) throw error;
+      cloudUser = data.session ? data.session.user : null;
+    } catch (e) { console.warn('Supabase oturumu okunamadı:', e); }
+    if (!cloudAuthListener) {
+      const result = c.auth.onAuthStateChange((_event, session) => {
+        cloudUser = session ? session.user : null;
+        if (S.tab === 'profil') renderProfile();
+      });
+      cloudAuthListener = result && result.data && result.data.subscription;
+    }
+  }
+  function cloudPanelHtml() {
+    const setup = window.BisikletCloud;
+    if (!setup || !setup.client) {
+      return '<h2>☁️ Bulut hesabı</h2><div class="card"><p class="muted">' + esc(setup && setup.error || 'Supabase bağlantısı yüklenemedi.') + '</p><p class="muted">İnternet bağlantını kontrol et. Uygulama yerel çalışmaya devam eder.</p></div>';
+    }
+    if (!cloudUser) {
+      return '<h2>☁️ Bulut hesabı</h2><div class="card">' +
+        '<p class="muted">Rotalarını, sürüş geçmişini ve fotoğraflarını kendi hesabında yedekle. Veriler yalnızca hesabınla erişilebilir.</p>' +
+        '<label>E-posta<input id="cloud-email" type="email" autocomplete="email" maxlength="160" placeholder="ornek@posta.com"></label>' +
+        '<label style="display:block;margin-top:8px">Parola<input id="cloud-password" type="password" autocomplete="current-password" minlength="6" maxlength="128" placeholder="En az 6 karakter"></label>' +
+        '<div class="row"><button class="btn primary grow" data-a="cloud-login">Giriş yap</button><button class="btn grow" data-a="cloud-signup">Hesap oluştur</button></div>' +
+        '<p class="muted">E-posta doğrulaması açıksa kayıt sonrası gelen bağlantıya tıkla. İlk girişten sonra buluta gönderme veya buluttan geri yükleme işlemini kendin başlatırsın.</p></div>';
+    }
+    return '<h2>☁️ Bulut hesabı</h2><div class="card">' +
+      '<b>Bağlı hesap</b><p class="muted">' + esc(cloudUser.email || 'E-posta hesabı') + '</p>' +
+      '<div class="note">Yedekleme özel hesabına kaydedilir. Ev bölgen ve ev bölgesi içinde eklediğin fotoğraflar yüklenmez.</div>' +
+      '<div class="row"><button class="btn primary grow" data-a="cloud-push" ' + (cloudBusy ? 'disabled' : '') + '>☁️ Buluta gönder</button>' +
+      '<button class="btn grow" data-a="cloud-pull" ' + (cloudBusy ? 'disabled' : '') + '>↧ Buluttan geri yükle</button></div>' +
+      '<div class="row"><button class="btn" data-a="cloud-logout" ' + (cloudBusy ? 'disabled' : '') + '>Çıkış yap</button></div>' +
+      '<p class="muted">Gönderme ve geri yükleme ayrı işlemlerdir. Geri yükleme mevcut yerel kayıtlarla birleştirir; yerel ev bölgeni değiştirmez.</p></div>';
+  }
+  function cloudSafeSnapshot() {
+    let skippedRoutes = 0, skippedRides = 0;
+    const saved = S.saved.map(item => {
+      const route = item && item.route;
+      if (!route || !Array.isArray(route.coords) || route.coords.length < 2) { skippedRoutes++; return null; }
+      const segments = G.trimZone(route.coords, S.zone).filter(seg => seg.length > 1);
+      // Başlangıç ve bitiş bölge dışındayken çizgi ev çemberinden geçiyorsa kaydı dışarı çıkarma.
+      if (S.zone && route.coords.length > 1 && !G.inZone(S.zone, route.coords[0]) && !G.inZone(S.zone, route.coords[route.coords.length - 1])) {
+        const near = G.nearest(route.coords, G.cumulative(route.coords), S.zone.c);
+        if (near.d <= S.zone.r + 20) { skippedRoutes++; return null; }
+      }
+      // Ev bölgesi rotayı birden fazla parçaya bölüyorsa aradaki gizli alanı bir çizgiyle birleştirme.
+      if (segments.length !== 1) { skippedRoutes++; return null; }
+      const points = (item.points || []).filter(p => p && p.ll && !G.inZone(S.zone, p.ll)).map(p => ({ ll: p.ll, name: p.name, kind: p.kind }));
+      const safeRoute = Object.assign({}, route, { coords: segments[0], origin: route.origin && !G.inZone(S.zone, route.origin) ? route.origin : null });
+      return Object.assign({}, item, { points, route: safeRoute });
+    }).filter(Boolean);
+    const rides = S.rides.map(item => {
+      if (!item || !Array.isArray(item.track) || item.track.length < 2) return Object.assign({}, item, { track: [] });
+      const segments = G.trimZone(item.track, S.zone).filter(seg => seg.length > 1);
+      if (S.zone && item.track.length > 1 && !G.inZone(S.zone, item.track[0]) && !G.inZone(S.zone, item.track[item.track.length - 1])) {
+        const near = G.nearest(item.track, G.cumulative(item.track), S.zone.c);
+        if (near.d <= S.zone.r + 20) { skippedRides++; return null; }
+      }
+      if (segments.length > 1) { skippedRides++; return null; }
+      return Object.assign({}, item, { track: segments[0] || [] });
+    }).filter(Boolean);
+    const crossings = S.crossings.filter(c => c && c.ll && !G.inZone(S.zone, c.ll));
+    return {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      settings: Object.assign({}, S.set),
+      saved,
+      rides,
+      crossings,
+      skippedRoutes,
+      skippedRides
+    };
+  }
+  function mergeCloudItems(local, remote) {
+    const byId = new Map();
+    (local || []).forEach(x => { if (x && x.id) byId.set(x.id, x); });
+    (remote || []).forEach(x => { if (x && x.id) byId.set(x.id, x); });
+    return Array.from(byId.values()).sort((a, b) => (+b.t || 0) - (+a.t || 0));
+  }
+  async function cloudPush() {
+    const c = cloudClient(); if (!c || !cloudUser || cloudBusy) return;
+    const ok = await ask('Buluta yedek gönderilsin mi?', 'Rotalarının ve sürüş izlerinin ev bölgesi dışındaki koordinatları özel hesabına gönderilecek. Yalnızca senin hesabın okuyabilir. Devam edilsin mi?', [
+      { id: 'y', label: 'Yedekle', cls: 'primary' }, { id: 'n', label: 'Vazgeç' }
+    ]);
+    if (ok !== 'y') return;
+    cloudBusy = true; renderProfile();
+    try {
+      const snapshot = cloudSafeSnapshot();
+      const { error } = await c.from('user_backups').upsert({ user_id: cloudUser.id, data: snapshot, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+      if (error) throw error;
+      let photoCount = 0, skippedHomePhotos = 0;
+      const localPhotos = await idb('readonly', store => store.getAll()).catch(() => []);
+      for (const photo of localPhotos || []) {
+        if (photo.home) { skippedHomePhotos++; continue; }
+        let objectPath = null;
+        if (photo.blob) {
+          objectPath = cloudUser.id + '/' + photo.id + '.jpg';
+          const { error: uploadError } = await c.storage.from('bisiklet-photos').upload(objectPath, photo.blob, {
+            contentType: 'image/jpeg', upsert: true, cacheControl: '3600'
+          });
+          if (uploadError) throw uploadError;
+        }
+        const { error: metaError } = await c.from('user_photos').upsert({
+          user_id: cloudUser.id, id: photo.id, object_path: objectPath,
+          place: String(photo.place || '').slice(0, 80), note: String(photo.note || '').slice(0, 500),
+          created_at_ms: Number(photo.t) || Date.now()
+        }, { onConflict: 'user_id,id' });
+        if (metaError) throw metaError;
+        photoCount++;
+      }
+      toast('Bulut yedeği tamamlandı. ' + snapshot.saved.length + ' rota, ' + snapshot.rides.length + ' sürüş, ' + photoCount + ' foto/not kaydedildi.' +
+        (snapshot.skippedRoutes || snapshot.skippedRides || skippedHomePhotos ? ' Gizlilik nedeniyle bazı ev bölgesi kayıtları atlandı.' : ''));
+    } catch (e) { toast('Buluta gönderilemedi: ' + cloudErrorText(e)); }
+    finally { cloudBusy = false; renderProfile(); }
+  }
+  async function cloudPull() {
+    const c = cloudClient(); if (!c || !cloudUser || cloudBusy) return;
+    const ok = await ask('Bulut yedeği geri yüklensin mi?', 'Buluttaki rotalar, sürüşler ve fotoğraflar bu telefondaki kayıtlarla birleştirilecek. Mevcut yerel kayıtlar silinmez.', [
+      { id: 'y', label: 'Geri yükle', cls: 'primary' }, { id: 'n', label: 'Vazgeç' }
+    ]);
+    if (ok !== 'y') return;
+    cloudBusy = true; renderProfile();
+    try {
+      const { data: row, error } = await c.from('user_backups').select('data').eq('user_id', cloudUser.id).maybeSingle();
+      if (error) throw error;
+      if (!row) throw new Error('Bu hesapta henüz yedek yok. Önce diğer telefonda Buluta gönder.');
+      const data = row.data || {};
+      S.saved = mergeCloudItems(S.saved, data.saved);
+      S.rides = mergeCloudItems(S.rides, data.rides);
+      S.crossings = mergeCloudItems(S.crossings, data.crossings);
+      if (data.settings && typeof data.settings === 'object') S.set = Object.assign({}, S.set, data.settings);
+      store.set('saved', S.saved); store.set('rides', S.rides); store.set('crossings', S.crossings); saveSettings();
+      const { data: photos, error: photoError } = await c.from('user_photos').select('id,object_path,place,note,created_at_ms').eq('user_id', cloudUser.id);
+      if (photoError) throw photoError;
+      let photoCount = 0;
+      for (const photo of photos || []) {
+        let blob = null;
+        if (photo.object_path) {
+          const { data: file, error: downloadError } = await c.storage.from('bisiklet-photos').download(photo.object_path);
+          if (downloadError) throw downloadError;
+          blob = file;
+        }
+        await idb('readwrite', store => store.put({ id: photo.id, t: Number(photo.created_at_ms) || Date.now(), place: photo.place || '', note: photo.note || '', blob, home: false }));
+        photoCount++;
+      }
+      renderPanel(); setLines(); drawMarkers();
+      toast('Geri yükleme tamamlandı. ' + S.saved.length + ' rota, ' + S.rides.length + ' sürüş ve ' + photoCount + ' foto/not cihazda hazır.');
+      if (S.tab === 'akis') renderFeed(); if (S.tab === 'album') renderAlbum();
+    } catch (e) { toast('Geri yüklenemedi: ' + cloudErrorText(e)); }
+    finally { cloudBusy = false; renderProfile(); }
+  }
+  async function cloudAuth(action) {
+    const c = cloudClient(); if (!c || cloudBusy) return;
+    const email = ($('#cloud-email') && $('#cloud-email').value || '').trim();
+    const password = ($('#cloud-password') && $('#cloud-password').value || '');
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('Geçerli bir e-posta adresi yaz.'); return; }
+    if (password.length < 6) { toast('Parola en az 6 karakter olmalı.'); return; }
+    cloudBusy = true; renderProfile();
+    try {
+      let result;
+      if (action === 'signup') result = await c.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+      else result = await c.auth.signInWithPassword({ email, password });
+      if (result.error) throw result.error;
+      cloudUser = result.data.session ? result.data.session.user : null;
+      if (action === 'signup' && !result.data.session) toast('Hesap oluşturuldu. E-postana gelen doğrulama bağlantısına tıkla, sonra giriş yap.');
+      else toast(action === 'signup' ? 'Hesap oluşturuldu ve giriş yapıldı.' : 'Giriş başarılı.');
+    } catch (e) { toast('Hesap işlemi başarısız: ' + cloudErrorText(e)); }
+    finally { cloudBusy = false; renderProfile(); }
+  }
+
   /* ---------- tercihler ve profil ---------- */
   const QUESTIONS = [
     ['gecis', 'Karşıya nasıl geçersin?', [['gecit', 'İnip yaya geçidinden'], ['yoldan', 'Yoldan dönerim']]],
@@ -894,6 +1079,7 @@
       '<h2>🔒 Ev bölgesi</h2><div class="card">' + (S.zone ? 'Kurulu. Bu bölgedeki rota parçaları paylaşılmaz ve rota sunucusuna gönderilmez.' : 'Kurulu değil. Kurmazsan paylaştıkların evini gösterebilir.') +
       '<div class="row">' + (S.zone ? '<button class="btn" data-a="nozone">Kaldır</button>' : '<button class="btn primary" data-a="here">Şu an evdeyim</button><button class="btn" data-a="pick">Haritadan seç</button>') + '</div></div>' +
       radios('harita', 'Harita görünümü', [['oto', 'Otomatik (gece koyu)'], ['acik', 'Açık'], ['koyu', 'Koyu']]) +
+      cloudPanelHtml() +
       '<div class="row"><button class="btn" data-a="voice">🔊 Sesi dene</button><button class="btn" data-a="wipe">Tüm verilerimi sil</button></div>' +
       '<h2>Bu web sürümünde olmayanlar</h2><div class="card muted">Grup ve canlı konum, ortak albüm, geçit onayı ve mavi tik (sunucu gerekir). Bluetooth aktarımı ve ekran kapalıyken takip (tarayıcı izin vermiyor).</div>' +
       '<p class="muted">Harita: © OpenStreetMap katkıcıları, OpenMapTiles, OpenFreeMap · Rota: BRouter · Arama: Nominatim · Noktalar: Overpass · Çizim: MapLibre. Rota bir öneridir; trafik kurallarına sen uy.</p>';
@@ -902,7 +1088,14 @@
   $('#page-profil').addEventListener('click', async e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a;
-    if (a === 'here') { if (setHomeHere()) renderProfile(); }
+    if (a === 'cloud-login') { await cloudAuth('login'); return; }
+    else if (a === 'cloud-signup') { await cloudAuth('signup'); return; }
+    else if (a === 'cloud-logout') {
+      const c = cloudClient(); if (c) { const { error } = await c.auth.signOut(); if (error) toast('Çıkış yapılamadı: ' + cloudErrorText(error)); else { cloudUser = null; toast('Bulut hesabından çıkış yapıldı.'); renderProfile(); } } return;
+    }
+    else if (a === 'cloud-push') { await cloudPush(); return; }
+    else if (a === 'cloud-pull') { await cloudPull(); return; }
+    else if (a === 'here') { if (setHomeHere()) renderProfile(); }
     else if (a === 'pick') { clearPlan(); S.pickHome = true; showTab('harita'); renderPanel(); }
     else if (a === 'nozone') { S.zone = null; store.del('zone'); S.routes = []; setLines(); renderPanel(); renderProfile(); }
     else if (a === 'voice') { const on = S.set.ses; S.set.ses = true; say('150 metre sonra sola dön.', true); S.set.ses = on; if (!window.speechSynthesis) toast('Bu tarayıcı sesli okuyamıyor.'); }
@@ -968,6 +1161,7 @@
   (async function boot() {
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
     if (window.speechSynthesis) speechSynthesis.getVoices();
+    await cloudInit();
     renderPanel();
     if (!S.set.onboarded) onboard(0); else startGps();
     await initMap();
