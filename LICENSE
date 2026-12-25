@@ -1,0 +1,98 @@
+BİSİKLET GPS — ÖZEL / KAPALI KAYNAK LİSANSI
+Sürüm 1.0 — 25 Aralık 2026
+
+Telif hakkı © 2026 MHAForevye. Tüm hakları saklıdır.
+Proje: Bisiklet GPS
+Depo: https://github.com/MHAForevye/bisiklet-gps
+
+1. LİSANSIN KAPSAMI
+
+Bu lisans; Bisiklet GPS projesi kapsamında MHAForevye tarafından özgün olarak
+oluşturulmuş kaynak kodu, arayüz, tasarım, SVG ikonları, grafikler, metinler,
+belgeler, veritabanı şemaları, yapılandırmalar ve diğer özgün materyaller için
+geçerlidir ("Proje Materyalleri"). Bir dosya veya bileşen üzerinde üçüncü bir
+tarafın telif/lisans bildirimi bulunuyorsa o materyal bu lisansın kapsamı
+Dışındadır ve kendi lisansına tabidir.
+
+2. SAHİPLİK
+
+Proje Materyalleri üzerindeki telif ve ilgili fikrî mülkiyet hakları, yürürlükteki
+hukuk uyarınca MHAForevye'ye aittir. Bu lisans, projeyi açık kaynaklı hâle
+getirmez ve kamuya genel bir kullanım, çoğaltma, değiştirme veya dağıtma izni
+vermez. Üçüncü taraflara ait bileşenlerin hak sahipliği bu beyanla MHAForevye'ye
+geçmez.
+
+3. İZİN VERİLMEYEN KULLANIMLAR
+
+MHAForevye'nin önceden verilmiş açık ve yazılı izni olmadıkça, Proje
+Materyalleri veya bunların esaslı bir bölümü:
+
+- kopyalanamaz, çoğaltılamaz veya yeniden yayımlanamaz;
+- başka bir projeye aktarılamaz, uyarlanamaz, değiştirilemez veya türev çalışma
+  oluşturmak için kullanılamaz;
+- yeniden barındırılamaz, dağıtılamaz, alt lisanslanamaz, satılamaz veya üçüncü
+  kişilerin kullanımına açılamaz;
+- ticari veya ticari olmayan başka bir hizmetin/ürünün parçası yapılamaz;
+- kaynak kodu ya da tasarımın yeniden kullanımını sağlamak amacıyla tersine
+  mühendislik işlemine konu edilemez.
+
+Bu sınırlamalar, yürürlükteki emredici mevzuatın açıkça izin verdiği ve sözleşmeyle
+ortadan kaldırılamayan hakları kısıtlamaz. GitHub, barındırma ve diğer platformların
+kendi hizmet koşullarından doğan hak ve yükümlülükleri ayrıca geçerlidir.
+
+4. ÖZEL KULLANIM VE YAZILI İZİN
+
+Proje, sahibinin özel geliştirme/kullanım çalışmasıdır; kamuya açık bir açık kaynak
+projesi veya genel kullanıma sunulmuş bir ürün olarak lisanslanmamıştır. Proje
+Materyallerini kullanma veya paylaşma izni yalnızca MHAForevye'nin açık ve yazılı
+olarak yetkilendirdiği kişi ve kapsamla sınırlıdır. Sessizlik, depoya erişebilme,
+uygulamanın bir bağlantısının bulunması veya kaynak kodunu görüntüleyebilme tek
+başına ayrıca kullanım ya da yeniden dağıtım izni oluşturmaz; bununla birlikte
+platform sağlayıcılarının kendi koşullarından doğan hakları saklıdır.
+
+5. TÜRKİYE CUMHURİYETİ MAKAMLARIYLA HUKUKA UYGUN İŞ BİRLİĞİ
+
+Proje sahibi; Türkiye Cumhuriyeti mahkemeleri, Cumhuriyet başsavcılıkları ve
+mevzuat uyarınca yetkili kolluk veya diğer kamu makamlarıyla, yalnızca yetkili
+makam tarafından usulüne uygun kanaldan iletilmiş, doğrulanabilir ve yürürlükteki
+mevzuata dayanan bağlayıcı bir karar, talimat veya resmî talep kapsamında iş birliği
+yapmayı kabul eder. Bu kapsama mahkeme kararı, savcılık talimatı ve kanunun ilgili
+makama açıkça yetki verdiği diğer zorunlu resmî süreçler dahildir.
+
+İş birliği ve bilgi paylaşımı, yalnızca hukuken zorunlu olan kapsamla ve proje
+sahibinin fiilen kontrol ettiği bilgi ve materyallerle sınırlıdır. Hukuki dayanağı,
+yetkisi veya usul şartları doğrulanamayan gayriresmî talepler; sözlü/kişisel
+rica veya bağlayıcı olmayan istekler tek başına veri açıklama, sisteme erişim
+sağlama ya da sürekli erişim tanıma gerekçesi kabul edilmez. Proje sahibi,
+yürürlükteki hukuk izin verdiği ölçüde aşırı geniş veya yetkisiz taleplerin
+kapsamının daraltılmasını ya da açıklığa kavuşturulmasını isteyebilir.
+
+Bu madde hiçbir makamın kanundan doğan yetkisini ortadan kaldırmaz; hukuken
+zorunlu bir iş birliğini engelleme veya bir makamın kanuni talebini geçersiz
+kılma amacı taşımaz. Ayrıca GitHub, Google, Supabase, harita/rota sağlayıcıları
+ve diğer bağımsız hizmet sağlayıcılarını bağlamaz. Bu sağlayıcılar, kendi
+sistemlerinde tuttukları veriler bakımından kendi sözleşmeleri, politikaları ve
+uygulanabilir hukuk uyarınca hareket eder.
+
+6. ÜÇÜNCÜ TARAF BİLEŞENLER
+
+Depoda yer alan üçüncü taraf yazılımlar ve materyaller bu lisansla yeniden
+lisanslanmaz. Özellikle LICENSE-brouter.txt ve LICENSE-maplibre.txt dosyalarında
+belirtilen telif ve lisans koşulları ilgili bileşenler için aynen korunur.
+
+7. GARANTİ VE SORUMLULUK
+
+Proje Materyalleri, yürürlükteki hukukun izin verdiği azami ölçüde, açık veya
+zımni herhangi bir garanti verilmeksizin sunulur. Emredici mevzuattan doğan ve
+sözleşmeyle kaldırılamayan sorumluluklar saklıdır.
+
+8. UYGULANACAK HUKUK
+
+Bu lisans, kanunlar ihtilafı kuralları hariç olmak üzere Türkiye Cumhuriyeti
+hukukuna tabidir. Yetkili mahkemeler ve merciler, yürürlükteki görev ve yetki
+kurallarına göre belirlenir.
+
+9. HAKLARIN SAKLI TUTULMASI
+
+Bu lisansla açıkça verilmeyen tüm haklar saklıdır. Yazılı izin talepleri, GitHub
+üzerindeki MHAForevye hesabı aracılığıyla proje sahibine iletilebilir.
